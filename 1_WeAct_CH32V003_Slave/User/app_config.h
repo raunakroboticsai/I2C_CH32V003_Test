@@ -45,6 +45,12 @@
  * 0 = output LOW turns the device on ("low-level trigger" buzzer or
  *     relay modules, common with a PNP transistor on board). */
 #define DOUT_ACTIVE_HIGH        1
+/* Passive buzzer: ON plays a tone of this frequency on PC3 (TIM1 CH3 PWM).
+ * 0 = plain HIGH/LOW output (active buzzer, relay). Passive buzzers are
+ * usually loudest around 2000-4000 Hz. */
+#ifndef DOUT_TONE_HZ
+#define DOUT_TONE_HZ            2700
+#endif
 
 /* ---------- Status LED (on-board, PC4 -> 10k -> LED -> GND) ---------- */
 #define LED_GPIO_PORT           GPIOC

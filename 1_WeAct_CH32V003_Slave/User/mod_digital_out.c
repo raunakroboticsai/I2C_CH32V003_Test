@@ -6,6 +6,8 @@
  *   0x11 PULSE_10MS W   ON for N x 10 ms, then OFF automatically (beep)
  *   0x12 PIN_STATE  R   1 if the pin is physically at its ON level
  *
+ * DOUT_TONE_HZ (app_config.h) > 0 turns ON into a tone for a passive buzzer.
+ *
  * The pin is always driven to OFF at power-up and after a watchdog reset,
  * so a crashed or rebooting module never leaves a buzzer/relay stuck on.
  */
@@ -17,6 +19,64 @@
 static volatile uint8_t s_on;            /* logical state 0/1        */
 static uint8_t          s_pulse_active;
 static uint32_t         s_pulse_end_ms;
+
+#ifndef DOUT_TONE_HZ
+#define DOUT_TONE_HZ 0
+#endif
+
+#if DOUT_TONE_HZ
+/* Passive buzzer: ON = square wave on PC3 from TIM1 CH3 (default
+ * mapping), OFF = output held LOW. Only CH3 is enabled, so PC4 (LED),
+ * PD1 (SWIO, CH3N) and PC2 (SCL, BKIN) are not touched. */
+#define TONE_TIMER_HZ   1000000u                    /* 48 MHz / 48 */
+#define TONE_ARR        ((TONE_TIMER_HZ / DOUT_TONE_HZ) - 1u)
+
+static void pin_write(uint8_t on)
+{
+    TIM_SetCompare3(TIM1, on ? (uint16_t)((TONE_ARR + 1u) / 2u) : 0u);
+    s_on = on;
+}
+
+static uint8_t pin_is_on(void)
+{
+    return (TIM1->CH3CVR != 0) ? 1u : 0u;  /* tone generator running */
+}
+
+static void dout_init(void)
+{
+    GPIO_InitTypeDef         g  = {0};
+    TIM_TimeBaseInitTypeDef  tb;
+    TIM_OCInitTypeDef        oc;
+
+    RCC_APB2PeriphClockCmd(DOUT_GPIO_RCC | RCC_APB2Periph_TIM1, ENABLE);
+
+    TIM_TimeBaseStructInit(&tb);
+    tb.TIM_Prescaler     = (uint16_t)((SystemCoreClock / TONE_TIMER_HZ) - 1u);
+    tb.TIM_Period        = (uint16_t)TONE_ARR;
+    tb.TIM_CounterMode   = TIM_CounterMode_Up;
+    tb.TIM_ClockDivision = TIM_CKD_DIV1;
+    TIM_TimeBaseInit(TIM1, &tb);
+
+    TIM_OCStructInit(&oc);
+    oc.TIM_OCMode      = TIM_OCMode_PWM1;
+    oc.TIM_OutputState = TIM_OutputState_Enable;
+    oc.TIM_Pulse       = 0;                 /* start silent */
+    oc.TIM_OCPolarity  = TIM_OCPolarity_High;
+    oc.TIM_OCIdleState = TIM_OCIdleState_Reset;
+    TIM_OC3Init(TIM1, &oc);
+    TIM_OC3PreloadConfig(TIM1, TIM_OCPreload_Enable);
+    TIM_ARRPreloadConfig(TIM1, ENABLE);
+    TIM_CtrlPWMOutputs(TIM1, ENABLE);
+    TIM_Cmd(TIM1, ENABLE);
+
+    g.GPIO_Pin   = DOUT_GPIO_PIN;
+    g.GPIO_Mode  = GPIO_Mode_AF_PP;
+    g.GPIO_Speed = GPIO_Speed_10MHz;
+    GPIO_Init(DOUT_GPIO_PORT, &g);
+    pin_write(0);
+}
+
+#else  /* plain on/off output (active buzzer, relay, LED) */
 
 static void pin_write(uint8_t on)
 {
@@ -43,6 +103,8 @@ static void dout_init(void)
     GPIO_Init(DOUT_GPIO_PORT, &g);
     pin_write(0);
 }
+
+#endif
 
 static void dout_task(uint32_t now_ms)
 {

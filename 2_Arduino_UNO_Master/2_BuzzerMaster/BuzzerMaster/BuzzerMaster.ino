@@ -8,7 +8,7 @@
  *   GND      -> GND
  *
  * Open Serial Monitor at 115200 baud, line ending "Newline", and type:
- *   1  buzzer ON          0  buzzer OFF        p  beep 200 ms
+ *   1  buzzer ON          0  buzzer OFF        p  beep 2 s
  *   s  status             i  module info       d  demo pattern
  *   a  change address     f  factory reset     c  scan bus
  *   h  help
@@ -141,9 +141,9 @@ static void changeAddress()
 
 static void demo()
 {
-    Serial.println(F("Demo: 3 short beeps + 1 long"));
+    Serial.println(F("Demo: 3 short beeps + 1 long (2.5 s)"));
     for (uint8_t i = 0; i < 3; i++) { printResult(F("pulse 100 ms"), buzzer.pulse(100)); delay(250); }
-    printResult(F("pulse 800 ms"), buzzer.pulse(800));
+    printResult(F("pulse 2.5 s"), buzzer.pulse(2500));
 }
 
 static void help()
@@ -179,7 +179,7 @@ void loop()
     switch (c) {
     case '1': printResult(F("Buzzer ON  (reg 0x10 <- 0x01)"), buzzer.on());  break;
     case '0': printResult(F("Buzzer OFF (reg 0x10 <- 0x00)"), buzzer.off()); break;
-    case 'p': printResult(F("Beep 200 ms"), buzzer.pulse(200));              break;
+    case 'p': printResult(F("Beep 2 s"), buzzer.pulse(2000));              break;
     case 's': printStatus();   break;
     case 'i': printInfo();     break;
     case 'd': demo();          break;
