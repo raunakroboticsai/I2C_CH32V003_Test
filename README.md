@@ -1,7 +1,7 @@
 # I2C_CH32V003_Test
 
-Prototype of a universal I2C module system: an **Arduino UNO** (I2C master) controls an
-**active buzzer** through a **WeAct Studio CH32V003F4U6 core board** acting as an
+Prototype of a universal I2C module system: an **Arduino UNO** (I2C master) controls a
+**buzzer** (passive or active) through a **WeAct Studio CH32V003F4U6 core board** acting as an
 addressable I2C slave. The slave firmware is modular, so future modules (LEDs, relays,
 digital/analog sensors, motors) reuse the same I2C driver, protocol and address handling.
 
@@ -23,7 +23,7 @@ digital/analog sensors, motors) reuse the same I2C driver, protocol and address 
 | UNO A4 (SDA) | WeAct C1 (PC1) | 4.7 kΩ pull-up from A4 to UNO 5V |
 | UNO A5 (SCL) | WeAct C2 (PC2) | 4.7 kΩ pull-up from A5 to UNO 5V |
 | UNO GND | WeAct GND | common ground required |
-| WeAct C3 (PC3) | buzzer signal | use a transistor or buzzer module |
+| WeAct C3 (PC3) | buzzer signal (S) | e.g. KY-006 module: S → C3, − → GND, middle → 5V |
 | WCH-LinkE SWDIO / GND / 3V3 | WeAct DIO / GND / VCC | programming only |
 
 Leave **D1 (PD1)** unused: it is the SWIO programming pin.
@@ -39,7 +39,9 @@ PC1 and PC2 are 5V-tolerant, so they work on the UNO's 5 V bus.
 Check: the board's blue LED blinks briefly once per second.
 
 Settings are in `app_config.h`: default address `0x20`, buzzer pin `PC3`,
-`DOUT_ACTIVE_HIGH` (set 0 for low-level-trigger buzzer modules), debug log on PD5 at 115200.
+`DOUT_TONE_HZ` (default 2700: ON plays a tone via TIM1 CH3 PWM for a **passive** buzzer such as KY-006;
+set 0 for a plain HIGH/LOW output for an active buzzer or relay),
+`DOUT_ACTIVE_HIGH` (plain mode only; set 0 for low-level-trigger modules), debug log on PD5 at 115200.
 
 ## 2. Test the bus with the scanner
 
@@ -60,8 +62,8 @@ Upload `BuzzerMaster.ino` (keep its 4 files together), Serial Monitor 115200 bau
 | `1` | Buzzer ON | `I2C ACK, module result: OK, output: ON` |
 | `0` | Buzzer OFF | `I2C ACK, module result: OK, output: OFF` |
 | `s` | Status | `pin really:` matches the last command, `error=0` |
-| `p` | 200 ms beep | `module result: OK` |
-| `d` | Demo pattern | 4 lines, all OK |
+| `p` | 2 s beep | `module result: OK` |
+| `d` | Demo: 3 short beeps + 1 long (2.5 s) | 4 lines, all OK |
 | `i` | Module info | type, firmware, address, UID |
 | `a` | Change address (saved in flash) | `Module now answers at 0x21` |
 | `f` | Factory reset to 0x20 | — |
@@ -108,7 +110,10 @@ The full register definition is in `imp_protocol.h`. The same file must be used 
 
 ## Verification status
 
-- Slave compiles against the WCH CH32V00x EVT SDK (RISC-V GCC 13, `-Wall -Wextra`, no warnings): ~6.3 KB flash, 364 B RAM.
+- Slave builds in MounRiver Studio III for CH32V003F4U6: ~6.8 KB flash with the tone output, 424 B RAM.
 - Slave I2C state machine and register logic tested on a PC with simulated registers: `tests/host_test/run.sh`.
 - Both UNO sketches compile against ArduinoCore-avr for ATmega328P with no warnings.
-- **Not yet tested on real hardware.**
+- **Tested on real hardware:** WeAct CH32V003F4U6 + Arduino UNO + KY-006 passive buzzer. Scanner finds `0x20`,
+  `1`/`0`/`p`/`d`/`s` all return `module result: OK` and the buzzer sounds.
+- If the UNO and the module both restart at random (UNO prints its banner again, `commands processed` drops to 0),
+  it is a power problem: remove the WCH-LinkE 3V3 wire when the board is powered from the UNO, and check 5V/GND for shorts.
