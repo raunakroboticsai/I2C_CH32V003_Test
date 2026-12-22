@@ -16,6 +16,8 @@ digital/analog sensors, motors) reuse the same I2C driver, protocol and address 
 | `2_Arduino_UNO_Master/1_I2CScanner/I2CScanner/` | Arduino UNO (first, to test the bus) | Arduino IDE |
 | `2_Arduino_UNO_Master/2_BuzzerMaster/BuzzerMaster/` | Arduino UNO (second, controls the buzzer) | Arduino IDE |
 
+**Several boards on one bus with automatic addresses:** see [`3_DaisyChain/`](3_DaisyChain/README.md).
+
 ## Wiring
 
 | From | To | Note |
