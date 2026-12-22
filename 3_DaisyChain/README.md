@@ -4,6 +4,8 @@ Several WeAct CH32V003 boards on one I2C bus, all with **identical firmware**. T
 each board, gives it a unique address and notices boards added or removed while running.
 No extra GPIO wire is needed: only 5V, GND, SDA and SCL.
 
+**Complete guide as PDF:** [Daisy_Chain_Master_Guide.pdf](Daisy_Chain_Master_Guide.pdf) (connections, flashing, testing, full code).
+
 The tested v1 folders (`1_WeAct_CH32V003_Slave`, `2_Arduino_UNO_Master`) are unchanged.
 
 | Folder | Upload to |
