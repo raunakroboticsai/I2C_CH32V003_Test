@@ -18,6 +18,8 @@ digital/analog sensors, motors) reuse the same I2C driver, protocol and address 
 
 **Several boards on one bus with automatic addresses:** see [`3_DaisyChain/`](3_DaisyChain/README.md).
 
+**Each board detects its sensor (buzzer, touch, DHT11) from an ID resistor:** see [`4_SensorID/`](4_SensorID/README.md).
+
 ## Wiring
 
 | From | To | Note |
