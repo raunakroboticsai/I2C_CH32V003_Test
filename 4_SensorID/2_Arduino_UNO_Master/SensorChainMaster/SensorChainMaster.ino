@@ -84,6 +84,17 @@ static void listBoards()
 
 /* ---------------- sensors ---------------- */
 static uint8_t s_touch[IMP_BUS_MAX_BOARDS];
+static uint8_t s_newType[IMP_BUS_MAX_BOARDS];       /* type change seen once, not yet confirmed */
+
+/* WHO_AM_I + type in one read: a disturbed transfer (0xFF bytes) is rejected. */
+static bool readType(IMPModule &m, uint8_t &type)
+{
+    uint8_t h[3];
+    if (!m.readRegs(IMP_REG_WHO_AM_I, h, 3) || h[0] != IMP_WHO_AM_I_VALUE) return false;
+    if (h[2] > IMP_TYPE_UNKNOWN) return false;
+    type = h[2];
+    return true;
+}
 
 static void printReading(uint8_t n)
 {
@@ -133,14 +144,20 @@ static void sensorTask()
         if (!bus.online(n) || bus.board(n).firmware < 0x30) continue;
         IMPModule m(IMPBus::address(n));
         uint8_t   type, state;
-        if (!m.readReg(IMP_REG_MODULE_TYPE, type)) continue;
-        if (type != bus.board(n).type) {
+        if (!readType(m, type)) continue;
+        if (type == bus.board(n).type) {
+            s_newType[n - 1] = 0xFF;
+        } else if (type != s_newType[n - 1]) {
+            s_newType[n - 1] = type;                 /* confirm on the next poll */
+            continue;
+        } else {
+            s_newType[n - 1] = 0xFF;
             bus.setType(n, type);
             s_touch[n - 1] = 0;
             Serial.print(F("[~] SENSOR     Board ")); Serial.print(n);
             Serial.print(F(" now ")); Serial.println(IMPModule::typeName(type));
         }
-        if (type == IMP_TYPE_DIGITAL_IN && m.readReg(DIN_REG_STATE, state) && state != s_touch[n - 1]) {
+        if (type == IMP_TYPE_DIGITAL_IN && m.readReg(DIN_REG_STATE, state) && state <= 1 && state != s_touch[n - 1]) {
             s_touch[n - 1] = state;
             Serial.print(F("[*] Board ")); Serial.print(n);
             Serial.println(state ? F(" touched") : F(" released"));
@@ -396,6 +413,7 @@ void setup()
     delay(200);                                  /* let the boards boot */
 
     Serial.println();
+    memset(s_newType, 0xFF, sizeof(s_newType));
     Serial.println(F("=== IMP sensor chain master (v3) ==="));
     bus.begin(onBusEvent);
     for (uint8_t n = 1; n <= IMP_BUS_MAX_BOARDS; n++)
