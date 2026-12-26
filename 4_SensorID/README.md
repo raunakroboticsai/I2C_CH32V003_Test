@@ -71,6 +71,7 @@ so a short overlap does no harm, but power-off swapping is the safe habit.
 | DHT11 `does not answer` | SIG to C3, + to 3V3, - to GND; wait 2 s after power-up |
 | DHT11 `bad data` | loose wire or a long cable on SIG |
 | Touch never changes | TTP223B VCC on 3V3, SIG to C3 |
+| Touch shows `TOUCHED` all the time right after power-up | the TTP223B calibrates at power-up: switch off, keep fingers away from the pad, switch on again |
 | `old firmware: flash v3` next to a board | that board still has v2 |
 
 ## How it works
@@ -96,10 +97,17 @@ and to `typeName()` / `printReading()` on the UNO. With the internal pull-up the
 ## Verification status
 
 - Slave builds with RISC-V GCC 14 against the WCH CH32V003 SDK, no warnings: 8.7 KB flash (of 16 KB).
-  UNO sketch builds for Arduino Uno: 14.1 KB flash, 928 B RAM.
+  UNO sketch builds for Arduino Uno: 14.3 KB flash.
 - The real slave code and the real sketch run together on a simulated bus with a model of each sensor
   port (`tests/`): type detection, DHT11 decoding on a simulated waveform (good data, checksum error,
   no answer), touch events, swapping sensors while running, removing a sensor, unknown ID,
   buzzer replaced while ON, `test` command, hot-plug, UNO reset.
-- **Not yet tested on real hardware.** In particular, the ADC reading with the internal pull-up
-  (step 1 of the table above) should be confirmed with `list` first.
+- **Real hardware (26 Dec 2026):** Arduino UNO + 2 WeAct CH32V003F4U6 boards with identical v3 firmware,
+  internal pull-up on D3 (no 10k fitted).
+  - Board 1: TTP223B touch + 4.7k, `ID level 21` -> `TOUCH`. Touch and release reported as `[*]`, 22 touches counted.
+  - Board 2: DHT11 + 100k, `ID level 175` -> `DHT11`, reading `temperature 29.4 C, humidity 78 %`.
+  - First run: touch stuck at `TOUCHED` and DHT11 `does not answer`; both fixed on the hardware side
+    (power-up with no finger on the pad, DHT11 wiring re-seated).
+  - The UNO briefly showed `now UNKNOWN` about once a minute on the breadboard bus: single disturbed reads.
+    The sketch now checks WHO_AM_I and needs the same new type on two polls in a row before it reports `[~]`.
+- Not yet recorded on hardware: swapping the two sensors while running (step 6), the buzzer ID, more than 2 boards.
